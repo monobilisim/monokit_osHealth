@@ -4,3 +4,6 @@ logs/*
 !logs/.gitkeep
 artifacts/*
 !artifacts/.gitkeep
+
+go.work
+go.work.sum

@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"os"
+	"strings"
 	"testing"
 	"time"
 
@@ -72,4 +73,51 @@ TTY=pts/1
 	}
 
 	t.Log("Power alarm sent successfully")
+}
+
+func TestCheckSystemPowerHealthReboot(t *testing.T) {
+	lib.InitConfig(configFiles...)
+	lib.InitializeDatabase()
+
+	moduleName := "power"
+
+	// previous power tests leave alarms younger than the 10 minute skip window
+	err := lib.DB.Where("service = ? AND module = ?", pluginName, moduleName).Delete(&lib.ZulipAlarm{}).Error
+	if err != nil {
+		t.Fatalf("Failed to clean up previous power alarms: %v", err)
+	}
+
+	newTime := time.Now().Add(30 * time.Minute).UnixMilli()
+
+	fileContent := fmt.Sprintf(`USEC=%d
+WARN_WALL=1
+MODE=reboot
+UID=0
+TTY=pts/1
+`, newTime)
+
+	t.Log("Creating scheduled reboot file")
+
+	err = os.WriteFile("/run/systemd/shutdown/scheduled", []byte(fileContent), 0644)
+	if err != nil {
+		t.Fatalf("Failed to create scheduled reboot file: %v", err)
+	}
+
+	CheckSystemPowerHealth(lib.Logger)
+
+	lastAlarm, err := lib.GetLastZulipAlarm(pluginName, moduleName)
+	if err != nil {
+		t.Errorf("Could not get last alarm from module %s: %v", moduleName, err)
+	}
+
+	if !strings.Contains(lastAlarm.Content, "reboot") {
+		t.Errorf("Expected reboot alarm, got: %s", lastAlarm.Content)
+	}
+
+	err = os.Remove("/run/systemd/shutdown/scheduled")
+	if err != nil {
+		t.Errorf("Failed to remove scheduled reboot file: %v", err)
+	}
+
+	t.Log("Reboot alarm sent successfully")
 }

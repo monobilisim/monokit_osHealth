@@ -3,7 +3,6 @@ package main
 import (
 	"fmt"
 	"os"
-	"os/exec"
 	"runtime"
 	"strconv"
 	"strings"
@@ -76,13 +75,12 @@ func getPowerStatus() (*PowerStatus, error) {
 		status.Uptime = fmt.Sprintf("%dh %dm", hours, minutes)
 	}
 
+	// only linux exposes scheduled shutdown information, other systems report "none"
 	switch runtime.GOOS {
 	case "linux":
 		if err := checkLinuxPowerStatus(status); err != nil {
 			return nil, err
 		}
-	default:
-		return nil, fmt.Errorf("Unsupported OS")
 	}
 
 	return status, nil
@@ -112,20 +110,6 @@ func checkLinuxPowerStatus(status *PowerStatus) error {
 				status.Action = "shutdown"
 			}
 			return nil
-		}
-	}
-	return nil
-}
-
-func checkWindowsPowerStatus(status *PowerStatus) error {
-	cmd := exec.Command("schtasks", "/query", "/fo", "LIST", "/v")
-	output, err := cmd.Output()
-	if err == nil {
-		outputStr := string(output)
-		if strings.Contains(strings.ToLower(outputStr), "shutdown") {
-			status.Action = "shutdown"
-		} else if strings.Contains(strings.ToLower(outputStr), "reboot") {
-			status.Action = "restart"
 		}
 	}
 	return nil

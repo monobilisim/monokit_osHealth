@@ -10,6 +10,7 @@ require (
 	github.com/monobilisim/monokit_osHealth/vlib v0.0.0-00010101000000-000000000000
 	github.com/rs/zerolog v1.35.1
 	github.com/shirou/gopsutil/v4 v4.26.6
+	gorm.io/gorm v1.31.2
 )
 
 require (
@@ -46,5 +47,4 @@ require (
 	golang.org/x/text v0.29.0 // indirect
 	gopkg.in/yaml.v3 v3.0.1 // indirect
 	gorm.io/driver/sqlite v1.6.0 // indirect
-	gorm.io/gorm v1.31.2 // indirect
 )

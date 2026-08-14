@@ -14,6 +14,7 @@ WORKDIR /app
 
 # build-essential + CGO_ENABLED: lib uses the sqlite (cgo) driver.
 # systemd / systemd-sysv / dbus: the systemd tests talk to a live systemctl.
+# nginx: version check tests need a real binary to read a version from.
 # osHealth stores state in sqlite, so no database server is required.
 RUN apt-get update && \
     apt-get install -y --no-install-recommends \
@@ -21,7 +22,8 @@ RUN apt-get update && \
         e2fsprogs \
         systemd \
         systemd-sysv \
-        dbus && \
+        dbus \
+        nginx && \
     rm -rf /var/lib/apt/lists/*
 
 STOPSIGNAL SIGRTMIN+3

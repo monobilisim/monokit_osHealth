@@ -20,6 +20,11 @@ type SystemdUnit = lib.SystemdUnit
 func CheckSystemInit(logger zerolog.Logger) {
 	var moduleName string = "systemd"
 
+	if !hasSystemd() {
+		CheckSysVInit(logger)
+		return
+	}
+
 	logger.Info().Msg("systemctl command found, checking services...")
 
 	services, err := GetServiceStatus()

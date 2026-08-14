@@ -5,6 +5,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -126,6 +127,7 @@ func TestCheckSystemDisk(t *testing.T) {
 
 	lib.InitConfig(configFiles...)
 	lib.InitializeDatabase()
+	lib.DB.AutoMigrate(&DiskUsageTracking{})
 
 	moduleName := "disk"
 
@@ -230,6 +232,11 @@ func TestCheckSystemDisk(t *testing.T) {
 		t.Errorf("Expected alarm status '%s', got '%s'. Content: %s", down, alarm.Status, alarm.Content)
 	}
 
+	// Verify the alarm carries the markdown table
+	if !strings.Contains(alarm.Content, "| Device | Mount | Usage | Total |") {
+		t.Errorf("Expected alarm content to contain a markdown table, got: %s", alarm.Content)
+	}
+
 	// Verify Redmine Issue
 	issue, err := lib.GetLastRedmineIssue(pluginName, moduleName)
 	if err != nil {
@@ -237,6 +244,13 @@ func TestCheckSystemDisk(t *testing.T) {
 	}
 	if issue.Status != down {
 		t.Errorf("Expected issue status '%s', got '%s'", down, issue.Status)
+	}
+
+	// Verify per-mountpoint usage tracking records were created
+	var trackingCount int64
+	lib.DB.Model(&DiskUsageTracking{}).Where("project_identifier = ?", lib.GlobalConfig.ProjectIdentifier).Count(&trackingCount)
+	if trackingCount == 0 {
+		t.Error("Expected disk usage tracking records to be created")
 	}
 
 	// Cleanup to recover
@@ -264,5 +278,12 @@ func TestCheckSystemDisk(t *testing.T) {
 	}
 	if issue.Status != up {
 		t.Errorf("Expected issue status '%s', got '%s'", up, issue.Status)
+	}
+
+	// Verify usage tracking was cleared on recovery
+	var trackingLeft int64
+	lib.DB.Model(&DiskUsageTracking{}).Where("project_identifier = ?", lib.GlobalConfig.ProjectIdentifier).Count(&trackingLeft)
+	if trackingLeft != 0 {
+		t.Errorf("Expected disk usage tracking to be cleared after recovery, %d records left", trackingLeft)
 	}
 }

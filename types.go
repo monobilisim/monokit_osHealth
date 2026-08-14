@@ -1,5 +1,27 @@
 package main
 
+import (
+	"gorm.io/gorm"
+)
+
+// keeps the last reported usage percent per mountpoint so Redmine only gets a note when usage grows
+type DiskUsageTracking struct {
+	gorm.Model
+	ProjectIdentifier string `gorm:"text"`
+	Hostname          string `gorm:"text"`
+	Mountpoint        string `gorm:"text"`
+	UsedPct           int    `gorm:"int"`
+}
+
+// remembers which application versions were already reported as end of life
+type EOLNotification struct {
+	gorm.Model
+	ProjectIdentifier string `gorm:"text"`
+	Hostname          string `gorm:"text"`
+	Name              string `gorm:"text"`
+	Version           string `gorm:"text"`
+}
+
 type ProcUsage struct {
 	Pid  int32
 	Name string

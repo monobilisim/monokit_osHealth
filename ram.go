@@ -76,12 +76,74 @@ func CheckSystemRAM(logger zerolog.Logger) {
 		}
 
 		lib.SendZulipAlarm(alarmMessage, pluginName, moduleName, down)
+
+		lastIssue, err := lib.GetLastRedmineIssue(pluginName, moduleName)
+
+		if err != nil {
+			lib.Logger.Error().Err(err).Msg("Failed to get last issue from database")
+			return
+		}
+
+		var issue lib.Issue
+
+		if lastIssue.Status == up {
+			issue = lib.Issue{
+				ProjectIdentifier: lib.GlobalConfig.ProjectIdentifier,
+				Hostname:          lib.GlobalConfig.Hostname,
+				Subject:           fmt.Sprintf("%s için RAM kullanımı %d%% üstüne çıktı", lib.GlobalConfig.Hostname, lib.OsHealthConfig.RamUsageAlarm.Limit),
+				Notes:             fmt.Sprintf("Sorun devam ediyor, RAM kullanımı %.2f%%", actualUsedPercent),
+				StatusId:          lib.IssueStatus.Feedback,
+				PriorityId:        lib.IssuePriority.Urgent,
+				Service:           pluginName,
+				Module:            moduleName,
+				Status:            down,
+			}
+		} else {
+			issue = lib.Issue{
+				ProjectIdentifier: lib.GlobalConfig.ProjectIdentifier,
+				Hostname:          lib.GlobalConfig.Hostname,
+				Subject:           fmt.Sprintf("%s için RAM kullanımı %d%% üstüne çıktı", lib.GlobalConfig.Hostname, lib.OsHealthConfig.RamUsageAlarm.Limit),
+				Description:       alarmMessage,
+				StatusId:          lib.IssueStatus.Feedback,
+				PriorityId:        lib.IssuePriority.Urgent,
+				Service:           pluginName,
+				Module:            moduleName,
+				Status:            down,
+			}
+		}
+
+		lib.CreateRedmineIssue(issue)
 	} else {
+		lastIssue, err := lib.GetLastRedmineIssue(pluginName, moduleName)
+
+		if err != nil {
+			lib.Logger.Error().Err(err).Msg("Failed to get last issue from database")
+			return
+		}
+
 		lastAlarm, err := lib.GetLastZulipAlarm(pluginName, moduleName)
 
 		if err != nil {
 			lib.Logger.Error().Err(err).Msg("Failed to get last RAM alarm from database")
 			return
+		}
+
+		if lastIssue.Status == down {
+			issue := lib.Issue{
+				ProjectIdentifier: lib.GlobalConfig.ProjectIdentifier,
+				Hostname:          lib.GlobalConfig.Hostname,
+				Subject:           fmt.Sprintf("%s için RAM kullanımı %d%% üstüne çıktı", lib.GlobalConfig.Hostname, lib.OsHealthConfig.RamUsageAlarm.Limit),
+				Notes:             fmt.Sprintf("RAM kullanımı normale döndü (%.2f%%)", actualUsedPercent),
+				PriorityId:        lib.IssuePriority.Urgent,
+				StatusId:          lib.IssueStatus.Closed,
+				Service:           pluginName,
+				Module:            moduleName,
+				Status:            up,
+			}
+
+			lib.Logger.Debug().Msgf("Creating Redmine issue: %+v", issue)
+
+			lib.CreateRedmineIssue(issue)
 		}
 
 		if lastAlarm.Status == down {

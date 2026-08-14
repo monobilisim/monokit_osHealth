@@ -3,6 +3,7 @@ package main
 import (
 	"os"
 	"os/exec"
+	"runtime"
 	"strings"
 
 	lib "github.com/monobilisim/monokit_lib"
@@ -31,13 +32,21 @@ func main() {
 		panic("Failed to initialize logger: " + err.Error())
 	}
 
+	if runtime.GOOS == "windows" {
+		logger.Warn().Msg("osHealth does not support Windows, use the winHealth plugin instead")
+		return
+	}
+
 	lib.InitializeDatabase()
+	lib.DB.AutoMigrate(&DiskUsageTracking{})
+	lib.DB.AutoMigrate(&EOLNotification{})
 
 	logger.Info().Msg("Starting OS Health monitoring plugin...")
 
 	// checks supported application versions and reports when updated
 	if lib.OsHealthConfig.VersionAlarm.Enabled {
 		CheckApplicationVersion(logger)
+		CheckEndOfLife(logger)
 	}
 
 	// checks system load
@@ -60,8 +69,8 @@ func main() {
 		CheckSystemDiskZFS(logger)
 	}
 
-	// checks systemd services status
-	if lib.OsHealthConfig.ServiceHealthAlarm.Enabled && hasSystemd() {
+	// checks service status, systemd or init based on the system
+	if lib.OsHealthConfig.ServiceHealthAlarm.Enabled {
 		CheckSystemInit(logger)
 	}
 

@@ -16,7 +16,13 @@ OS health plugin. Feature parity with monokit1 `osHealth/` (plus versionCheck vi
   - [ ] Separate issue-multiplier threshold with its own interval
 - [X] ZFS pool health check (alarm + Redmine issue on non-ONLINE pools)
   - [ ] `zpool clear` auto-clear of degraded pools (zfs.auto-clear)
-  - [ ] Per-dataset usage checks vs limit
+  - [ ] Per-dataset usage checks vs limit (own `zfsdataset` alarm + Redmine issue, markdown
+        table of exceeded datasets, byte-size string parsing)
+- [ ] fstab mount check (monokit1 `osHealth/fstab.go`)
+  - [ ] Parse /etc/fstab with octal escape unescaping and mountpoint normalisation
+  - [ ] Compare against currently mounted mountpoints
+  - [ ] Alarm + Redmine issue with a markdown table of fstab entries that are not mounted
+  - [ ] Recovery closes the issue
 - [X] systemd unit monitoring (service-health-alarm services list), alarm + Redmine issue
   - [X] SysV init fallback for Linux without systemd, rc.d support on FreeBSD
 - [X] Power/battery check (power-alarm)
@@ -25,3 +31,7 @@ OS health plugin. Feature parity with monokit1 `osHealth/` (plus versionCheck vi
   - [X] End-of-life checks via endoflife.date with 24h throttle and notified-version dedupe
 - [ ] journald log shipping to the server API (incremental watermark, priority→level mapping) — depends on base client/server API
 - [X] Windows refusal message pointing at winHealth
+- [ ] Uptime reported alongside the checks
+- [ ] Health summary box output with the full/compact partition and unit tables
+      (depends on the lib renderer, see [../../lib/ROADMAP.md](../../lib/ROADMAP.md))
+- [ ] Health data POST to the server API (depends on base client/server API)

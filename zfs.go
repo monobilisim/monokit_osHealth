@@ -24,6 +24,7 @@ func CheckSystemDiskZFS(logger zerolog.Logger) {
 	out, err := exec.Command("zpool", "list", "-H", "-o", "name,health,capacity").Output()
 	if err != nil {
 		logger.Error().Err(err).Msg("Failed to execute zpool command")
+		lib.ReportCheck(lib.Check{Section: "ZFS Pools", Name: "zpool list", OK: false, Value: err.Error()})
 		return
 	}
 
@@ -49,6 +50,8 @@ func CheckSystemDiskZFS(logger zerolog.Logger) {
 		health := fields[1]
 		capacityStr := fields[2]
 
+		lib.ReportCheck(lib.Check{Section: "ZFS Pools", Name: poolName, OK: health == "ONLINE", Value: health, Expected: "ONLINE"})
+
 		if health != "ONLINE" {
 			unhealthyPool := ZFSPoolHealth{
 				Name:   poolName,
@@ -69,6 +72,14 @@ func CheckSystemDiskZFS(logger zerolog.Logger) {
 			Str("pool", poolName).
 			Int("capacity_percent", capacity).
 			Msg("ZFS pool usage information")
+
+		lib.ReportCheck(lib.Check{
+			Section:  "ZFS Pools",
+			Name:     poolName + " capacity",
+			OK:       capacity < lib.OsHealthConfig.DiskUsageAlarm.Limit,
+			Value:    fmt.Sprintf("%d%%", capacity),
+			Expected: fmt.Sprintf("< %d%%", lib.OsHealthConfig.DiskUsageAlarm.Limit),
+		})
 
 		if capacity >= lib.OsHealthConfig.DiskUsageAlarm.Limit {
 			limitExceededPool := ZFSPoolCapacity{

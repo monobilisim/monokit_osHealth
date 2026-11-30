@@ -26,6 +26,14 @@ func CheckSystemRAM(logger zerolog.Logger) {
 	actualUsedPercent := float64(vm.Total-vm.Available) / float64(vm.Total) * 100
 	logger.Debug().Msgf("RAM usage %.2f", actualUsedPercent)
 
+	lib.ReportCheck(lib.Check{
+		Section:  "System Load and RAM",
+		Name:     "RAM Usage",
+		OK:       actualUsedPercent < float64(lib.OsHealthConfig.RamUsageAlarm.Limit),
+		Value:    fmt.Sprintf("%.0f%%", actualUsedPercent),
+		Expected: fmt.Sprintf("< %d%%", lib.OsHealthConfig.RamUsageAlarm.Limit),
+	})
+
 	if actualUsedPercent >= float64(lib.OsHealthConfig.RamUsageAlarm.Limit) {
 		alarmMessage := fmt.Sprintf("[osHealth] - %s - RAM usage has been more than %d%% (%.2f%%) for last %d minutes", lib.GlobalConfig.Hostname, lib.OsHealthConfig.RamUsageAlarm.Limit, actualUsedPercent, lib.GlobalConfig.ZulipAlarm.Interval)
 

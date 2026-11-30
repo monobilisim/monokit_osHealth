@@ -27,8 +27,11 @@ func CheckSystemDisk(logger zerolog.Logger) {
 	diskPartitions, err := disk.Partitions(true)
 	if err != nil {
 		logger.Error().Err(err).Msg("Failed to get disk partitions")
+		lib.ReportCheck(lib.Check{Section: "Disk Usage", Name: "partitions", OK: false, Value: err.Error()})
 		return
 	}
+
+	diskLimit := float64(lib.OsHealthConfig.DiskUsageAlarm.Limit)
 
 	var exceededDiskInfos []DiskInfo
 	var allDiskInfos []DiskInfo
@@ -41,8 +44,17 @@ func CheckSystemDisk(logger zerolog.Logger) {
 		usage, err := disk.Usage(partition.Mountpoint)
 		if err != nil {
 			logger.Error().Err(err).Str("mountpoint", partition.Mountpoint).Msg("Failed to get disk usage")
+			lib.ReportCheck(lib.Check{Section: "Disk Usage", Name: partition.Mountpoint, OK: false, Value: err.Error()})
 			continue
 		}
+
+		lib.ReportCheck(lib.Check{
+			Section:  "Disk Usage",
+			Name:     partition.Mountpoint,
+			OK:       usage.UsedPercent <= diskLimit,
+			Value:    fmt.Sprintf("%.0f%% (%s / %s)", usage.UsedPercent, formatBytes(usage.Used), formatBytes(usage.Total)),
+			Expected: fmt.Sprintf("≤ %.0f%%", diskLimit),
+		})
 
 		logger.Debug().
 			Str("mountpoint", partition.Mountpoint).

@@ -52,4 +52,13 @@ func CheckApplicationVersion(logger zerolog.Logger) {
 	vlib.ProxmoxMGCheck(logger)
 	vlib.ProxmoxBSCheck(logger)
 	vlib.ZimbraCheck(logger)
+
+	var installed []lib.Version
+	if err := lib.DB.Model(&lib.Version{}).Where("status = ?", "installed").Order("name").Find(&installed).Error; err != nil {
+		logger.Error().Err(err).Msg("Failed to read installed versions from database")
+		return
+	}
+	for _, v := range installed {
+		lib.ReportCheck(lib.Check{Section: "Versions", Name: v.Name, OK: true, Value: v.Version})
+	}
 }

@@ -44,6 +44,12 @@ func CheckSysVInit(logger zerolog.Logger) {
 
 		running, statusOutput := initServiceStatus(serviceName)
 
+		serviceState := "stopped"
+		if running {
+			serviceState = "running"
+		}
+		lib.ReportCheck(lib.Check{Section: "Services", Name: serviceName, OK: running, Value: serviceState, Expected: "running"})
+
 		service := lib.SystemdUnit{
 			ProjectIdentifier: lib.GlobalConfig.ProjectIdentifier,
 			Hostname:          lib.GlobalConfig.Hostname,

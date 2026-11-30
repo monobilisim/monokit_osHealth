@@ -31,6 +31,14 @@ func CheckSystemLoad(logger zerolog.Logger) {
 
 	loadLimit := lib.OsHealthConfig.SystemLoadAlarm.LimitMultiplier * float64(cpuCores)
 
+	lib.ReportCheck(lib.Check{
+		Section:  "System Load and RAM",
+		Name:     "System Load",
+		OK:       loadAverage.Load1 < loadLimit,
+		Value:    fmt.Sprintf("%.2f", loadAverage.Load1),
+		Expected: fmt.Sprintf("< %.2f", loadLimit),
+	})
+
 	if loadAverage.Load1 >= loadLimit {
 		stringifiedLoadLimit := fmt.Sprintf("%.2f", loadLimit)
 		stringifiedLoad := fmt.Sprintf("%.2f", loadAverage.Load1)

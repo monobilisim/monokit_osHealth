@@ -78,6 +78,14 @@ func CheckEndOfLife(logger zerolog.Logger) {
 			continue
 		}
 
+		lib.ReportCheck(lib.Check{
+			Section:  "End of Life",
+			Name:     version.Name + " " + version.Version,
+			OK:       false,
+			Value:    "end of life since " + eolDate,
+			Expected: "supported release",
+		})
+
 		var existing EOLNotification
 		// using Take, First or Scan logs out "no record found"
 		tx := lib.DB.Model(&EOLNotification{}).Where("name = ? AND version = ? AND project_identifier = ?", version.Name, version.Version, lib.GlobalConfig.ProjectIdentifier).Find(&existing)

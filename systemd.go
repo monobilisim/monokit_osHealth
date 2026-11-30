@@ -30,6 +30,7 @@ func CheckSystemInit(logger zerolog.Logger) {
 	services, err := GetServiceStatus()
 	if err != nil {
 		logger.Error().Err(err).Msg("Failed to get unit statuses")
+		lib.ReportCheck(lib.Check{Section: "Services", Name: "systemd", OK: false, Value: err.Error()})
 		return
 	}
 
@@ -45,6 +46,14 @@ func CheckSystemInit(logger zerolog.Logger) {
 		if !matched {
 			continue
 		}
+
+		lib.ReportCheck(lib.Check{
+			Section:  "Services",
+			Name:     service.Name,
+			OK:       service.ActiveState == "active",
+			Value:    fmt.Sprintf("%s (%s)", service.ActiveState, service.SubState),
+			Expected: "active",
+		})
 
 		var existingService SystemdUnit
 		// using Take, First or Scan logs out "no record found"

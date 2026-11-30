@@ -21,8 +21,15 @@ func CheckSystemPowerHealth(logger zerolog.Logger) {
 	status, err := getPowerStatus()
 	if err != nil {
 		logger.Error().Err(err).Msg("Failed to get power status")
+		lib.ReportCheck(lib.Check{Section: "Power", Name: "Scheduled shutdown/reboot", OK: false, Value: err.Error()})
 		return
 	}
+
+	powerValue := "none"
+	if status.Action != "none" {
+		powerValue = fmt.Sprintf("%s at %s", status.Action, status.ScheduledAt)
+	}
+	lib.ReportCheck(lib.Check{Section: "Power", Name: "Scheduled shutdown/reboot", OK: status.Action == "none", Value: powerValue, Expected: "none"})
 
 	if status.Action != "none" {
 		alarmMessage := fmt.Sprintf("[osHealth] - %s - System scheduled for %s at %s. Uptime: %s", lib.GlobalConfig.Hostname, status.Action, status.ScheduledAt, status.Uptime)

@@ -6,7 +6,7 @@ replace github.com/monobilisim/monokit_osHealth/vlib => ./vlib
 
 require (
 	github.com/coreos/go-systemd/v22 v22.7.0
-	github.com/monobilisim/monokit_lib v0.0.0-20260814143605-ad35f32c0cbd
+	github.com/monobilisim/monokit_lib v0.0.0-20261130003132-cd3d58ccff28
 	github.com/monobilisim/monokit_osHealth/vlib v0.0.0-00010101000000-000000000000
 	github.com/rs/zerolog v1.35.1
 	github.com/shirou/gopsutil/v4 v4.26.6
